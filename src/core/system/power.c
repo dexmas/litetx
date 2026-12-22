@@ -9,6 +9,13 @@
 
 #include "../include/ltx_internal.h"
 
+static ltx_usb_mode_t boot_usb_mode(const ltx_core_t *core)
+{
+    bool vcp = ltx_has_feature(core, LTX_HW_USB_VCP_DEFAULT);
+    if (core->btn_m_down) vcp = !vcp;
+    return vcp ? LTX_USB_MODE_VCP : LTX_USB_MODE_HID;
+}
+
 void ltx_power_off(ltx_core_t *core)
 {
     ltx_save_if_changed(core);
@@ -42,7 +49,7 @@ void ltx_power_off(ltx_core_t *core)
 
     ltx_int_rf_power(core, false);
     core->hal->usb_set_mode(LTX_USB_MODE_OFF);
-    core->hal->gpio_write(LTX_PIN_PWR_HOLD, false);
+    ltx_power_hold(core, false);
     /* Power is still held, so the MCU stays up long enough to play this */
     ltx_beep_set_reason(core, LTX_BEEP_SRC_SYSTEM);
     ltx_beep_normal(core, LTX_BEEP_MS);
@@ -58,7 +65,7 @@ static void enter_running_from_boot(ltx_core_t *core)
     core->sw_prime = true;
     ltx_mixer_reset(core);
 
-    core->hal->gpio_write(LTX_PIN_PWR_HOLD, true);
+    ltx_power_hold(core, true);
     core->hal->usb_set_mode(core->usb_mode);
     ltx_apply_rf(core);
     ltx_startup_warnings_arm(core);
@@ -76,7 +83,7 @@ static void turning_on(ltx_core_t *core, uint32_t now_ms, uint16_t hold_ms)
         core->chg_seen = false;
         core->off_idle_start_ms = now_ms;
         ltx_int_rf_power(core, false);
-        core->hal->gpio_write(LTX_PIN_PWR_HOLD, false);
+        ltx_power_hold(core, false);
         return;
     }
     uint32_t elapsed = now_ms - core->power_hold_start_ms;
@@ -86,8 +93,8 @@ static void turning_on(ltx_core_t *core, uint32_t now_ms, uint16_t hold_ms)
         core->power_led_countdown = leds_lit;
     }
 
-    /* Hold M during power-on for USB VCP; otherwise HID joystick. */
-    core->usb_mode = core->btn_m_down ? LTX_USB_MODE_VCP : LTX_USB_MODE_HID;
+    /* M selects the alternate USB mode during the power-on countdown. */
+    core->usb_mode = boot_usb_mode(core);
 
     if (elapsed >= hold_ms) {
         enter_running_from_boot(core);
@@ -129,7 +136,7 @@ void ltx_power_tick(ltx_core_t *core, uint32_t now_ms)
             core->power_state = LTX_PWR_TURNING_ON;
             core->power_hold_start_ms = now_ms;
             core->power_led_countdown = 1;
-            core->usb_mode = core->btn_m_down ? LTX_USB_MODE_VCP : LTX_USB_MODE_HID;
+            core->usb_mode = boot_usb_mode(core);
             /* Power the ELRS module early so it boots while Power is being held */
             if (core->store.global.rf_off == 0U) ltx_int_rf_power(core, true);
         }

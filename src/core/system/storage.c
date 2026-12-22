@@ -45,7 +45,7 @@ static void store_capture_switches(ltx_core_t *core)
     if (core->store.global.active_model_idx >= LTX_MAX_MODELS) return;
     ltx_model_t *m = &core->store.models[core->store.global.active_model_idx];
     for (int i = 0; i < LTX_NUM_SWITCHES; i++) {
-        if (ltx_sw_cfg_is_toggle(ltx_effective_sw_cfg(i, m->switch_cfg[i]))) {
+        if (ltx_sw_cfg_is_toggle(ltx_effective_sw_cfg(core, i, m->switch_cfg[i]))) {
             m->saved_sw_state[i] = core->sw_state[i];
         }
     }
@@ -53,13 +53,18 @@ static void store_capture_switches(ltx_core_t *core)
 
 bool ltx_core_save_to_flash(ltx_core_t *core)
 {
+    if (core->storage_saving) return false;
     store_capture_switches(core);
     ltx_storage_seal(&core->store);
+    uint32_t saved_crc = core->store.crc32;
+    core->storage_saving = true;
     bool ok = core->hal->flash_save(&core->store, sizeof(core->store));
+    core->storage_saving = false;
     if (ok) {
-        core->ram_state_dirty = false;
+        ltx_storage_seal(&core->store);
+        core->ram_state_dirty = core->store.crc32 != saved_crc;
         core->flash_write_count++;
-        core->flash_crc = core->store.crc32;
+        core->flash_crc = saved_crc;
     }
     return ok;
 }
@@ -135,6 +140,7 @@ void ltx_storage_load(ltx_core_t *core)
         core->flash_crc = hal->flash_save(&core->store, sizeof(core->store)) ? core->store.crc32 : ~core->store.crc32;
     } else {
         ltx_storage_init_defaults(&core->store);
+        ltx_hardware_defaults(core);
         core->flash_crc = hal->flash_save(&core->store, sizeof(core->store)) ? core->store.crc32 : ~core->store.crc32;
     }
 

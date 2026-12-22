@@ -158,11 +158,13 @@ void ltx_mixer_sources(ltx_core_t *core, const ltx_model_t *m)
     core->sources[LTX_SRC_ELE] = raw_axes[ltx_mode_map[mode_idx][1]];
     core->sources[LTX_SRC_THR] = raw_axes[ltx_mode_map[mode_idx][2]];
     core->sources[LTX_SRC_RUD] = raw_axes[ltx_mode_map[mode_idx][3]];
-    core->sources[LTX_SRC_POT] = calibrate_axis(core->adc_filtered[LTX_ADC_AUX_POT], &g->calib[4]);
+    if (ltx_has_feature(core, LTX_HW_POT))
+        core->sources[LTX_SRC_POT] = calibrate_axis(core->adc_filtered[LTX_ADC_AUX_POT], &g->calib[4]);
 
     for (int i = 0; i < LTX_NUM_SWITCHES; i++) {
+        if (!(ltx_hardware(core)->switch_mask & (1U << i))) continue;
         int16_t sv;
-        if (ltx_effective_sw_cfg(i, m->switch_cfg[i]) == LTX_SW_CFG_3POS) {
+        if (ltx_effective_sw_cfg(core, i, m->switch_cfg[i]) == LTX_SW_CFG_3POS) {
             sv = (core->sw_state[i] == 0) ? -LTX_RESX : ((core->sw_state[i] == 1) ? 0 : LTX_RESX);
         } else {
             sv = core->sw_state[i] ? LTX_RESX : -LTX_RESX;
@@ -297,7 +299,7 @@ void ltx_hid_tick(ltx_core_t *core, uint32_t now_ms)
                                                      LTX_HID_BTN_SD, LTX_HID_BTN_SE };
     for (int i = 0; i < LTX_NUM_SWITCHES; i++) {
         uint8_t s = core->sw_state[i];
-        if (ltx_effective_sw_cfg(i, m->switch_cfg[i]) == LTX_SW_CFG_3POS) {
+        if (ltx_effective_sw_cfg(core, i, m->switch_cfg[i]) == LTX_SW_CFG_3POS) {
             if (s == 1)
                 btn_mask |= (uint8_t)((i == 1) ? LTX_HID_BTN_SB_MID : LTX_HID_BTN_SC_MID);
             else if (s >= 2)

@@ -133,6 +133,7 @@ typedef struct {
     /* RAM state goes to flash only on power-off or explicit save */
     bool ram_state_dirty;
     uint32_t flash_write_count;
+    bool storage_saving;
 
     uint16_t adc_raw[LTX_ADC_COUNT];
     uint16_t adc_filtered[LTX_ADC_COUNT];

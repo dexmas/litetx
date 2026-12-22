@@ -29,6 +29,8 @@ bool ltx_storage_validate(const ltx_storage_t *s);
 
 void ltx_core_init(ltx_core_t *core, const ltx_hal_t *hal);
 void ltx_core_tick(ltx_core_t *core, uint16_t dt_ms);
+/* Keeps controls and RF current during bounded storage or USB waits; never handles MSP or power transitions. */
+void ltx_core_background(ltx_core_t *core, uint16_t dt_ms);
 /* Sends the RC frame when due (timing from the module's 0x3A sync). Call it every loop spin. */
 void ltx_core_rc_service(ltx_core_t *core);
 

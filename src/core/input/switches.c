@@ -11,9 +11,11 @@
 
 /* SB/SC are 3-position levers (3POS unless set to 2POS). SE latches physically, so always
  * 2POS. SA/SD are push buttons: lever or invalid configs act as momentary. */
-uint8_t ltx_effective_sw_cfg(int i, uint8_t cfg)
+uint8_t ltx_effective_sw_cfg(const ltx_core_t *core, int i, uint8_t cfg)
 {
-    bool lever = (i == 1 || i == 2);
+    const ltx_hardware_t *hw = ltx_hardware(core);
+    if (hw->two_pos_mask & (1U << i)) return LTX_SW_CFG_2POS;
+    bool lever = (hw->three_pos_mask & (1U << i)) != 0U;
     if (lever) {
         return (cfg == LTX_SW_CFG_2POS) ? (uint8_t)LTX_SW_CFG_2POS : (uint8_t)LTX_SW_CFG_3POS;
     }
@@ -55,7 +57,7 @@ void ltx_scan_switches(ltx_core_t *core, ltx_model_t *m, uint32_t now_ms)
     core->sw_prime = false;
 
     for (int i = 0; i < LTX_NUM_SWITCHES; i++) {
-        uint8_t cfg = ltx_effective_sw_cfg(i, m->switch_cfg[i]);
+        uint8_t cfg = ltx_effective_sw_cfg(core, i, m->switch_cfg[i]);
         uint8_t phys = core->sw_phys[i];
         ltx_btn_tracker_t *tr = &core->sw_trackers[i];
         bool pressed = (phys != 0);
@@ -145,6 +147,19 @@ void ltx_read_digital_inputs(ltx_core_t *core, uint32_t now_ms)
     const ltx_hal_t *h = core->hal;
     bool prime = !core->inputs_primed;
     core->inputs_primed = true;
+
+    if (h->read_controls) {
+        ltx_controls_t inputs = { 0 };
+        h->read_controls(&inputs);
+        core->btn_m_down = debounce(&core->db_btn_m, inputs.menu_down, now_ms, prime) != 0U;
+        core->btn_pwr_down = debounce(&core->db_btn_pwr, inputs.power_down, now_ms, prime) != 0U;
+        core->charging = inputs.charging;
+        for (int i = 0; i < LTX_NUM_SWITCHES; i++) {
+            uint8_t pos = (ltx_hardware(core)->switch_mask & (1U << i)) ? inputs.switches[i] : 0;
+            core->sw_phys[i] = debounce(&core->db_sw[i], pos, now_ms, prime);
+        }
+        return;
+    }
 
     core->btn_m_down = debounce(&core->db_btn_m, h->gpio_read(LTX_PIN_BTN_M) ? 0U : 1U, now_ms, prime) != 0U;
     core->btn_pwr_down = debounce(&core->db_btn_pwr, h->gpio_read(LTX_PIN_BTN_PWR) ? 0U : 1U, now_ms, prime) != 0U;

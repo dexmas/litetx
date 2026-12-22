@@ -24,15 +24,17 @@ void ltx_core_boot(ltx_core_t *core, const ltx_hal_t *hal, bool call_hal_init, u
         core->sw_state[i] = m->saved_sw_state[i];
     }
 
-    strncpy(core->telem.tx_module_name, "T8L Int ELRS 2.4G", sizeof(core->telem.tx_module_name) - 1);
-    strncpy(core->telem.rx_name, "ELRS 2.4G RX", sizeof(core->telem.rx_name) - 1);
+    strncpy(core->telem.tx_module_name, ltx_has_feature(core, LTX_HW_ELRS) ? "T8L Int ELRS 2.4G" : "Crossfire",
+            sizeof(core->telem.tx_module_name) - 1);
+    strncpy(core->telem.rx_name, ltx_has_feature(core, LTX_HW_ELRS) ? "ELRS 2.4G RX" : "CRSF RX",
+            sizeof(core->telem.rx_name) - 1);
     core->elrs_lua.target_addr = 0xEE;
 
     core->power_state = LTX_PWR_OFF;
     core->usb_mode = LTX_USB_MODE_OFF;
     core->chg_anim_start_ms = hal->millis();
     core->off_idle_start_ms = hal->millis();
-    hal->gpio_write(LTX_PIN_PWR_HOLD, false);
+    ltx_power_hold(core, false);
     ltx_int_rf_power(core, false);
     ltx_update_leds(core);
 }
@@ -82,6 +84,16 @@ static void msp_vcp_tick(ltx_core_t *core)
     }
 }
 
+void ltx_core_background(ltx_core_t *core, uint16_t dt_ms)
+{
+    uint32_t now = core->hal->millis();
+    ltx_adc_tick(core, dt_ms);
+    ltx_read_digital_inputs(core, now);
+    if (ltx_rf_state(core->power_state)) rf_and_outputs(core, now, dt_ms);
+    ltx_buzzer_tick(core, now);
+    ltx_update_leds(core);
+}
+
 void ltx_core_tick(ltx_core_t *core, uint16_t dt_ms)
 {
     uint32_t now_ms = core->hal->millis();
@@ -103,7 +115,7 @@ void ltx_core_tick(ltx_core_t *core, uint16_t dt_ms)
     ltx_update_leds(core);
 }
 
-/* Factory bootloader protocol: 0x5A in dfu_boot_flag (flash), then reset */
+/* The T8L bootloader reads the stored flag; other targets select DFU in their HAL. */
 void ltx_core_enter_dfu(ltx_core_t *core)
 {
     core->store.global.dfu_boot_flag = LTX_DFU_FLAG_ENTER;
@@ -125,7 +137,7 @@ void ltx_core_reboot(ltx_core_t *core)
 void ltx_core_unplug_battery_reset(ltx_core_t *core)
 {
     const ltx_hal_t *hal = core->hal;
-    hal->gpio_write(LTX_PIN_PWR_HOLD, false);
+    ltx_power_hold(core, false);
     ltx_int_rf_power(core, false);
     hal->buzzer_stop();
     hal->usb_set_mode(LTX_USB_MODE_OFF);

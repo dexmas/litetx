@@ -68,8 +68,14 @@ bool ltx_save_if_changed(ltx_core_t *core);
 extern const uint8_t ltx_mode_map[4][4];
 uint8_t ltx_stick_mode_idx(const ltx_model_t *m);
 uint8_t ltx_trim_func_for_phys(uint8_t mode_idx, uint8_t phys);
-uint8_t ltx_effective_sw_cfg(int i, uint8_t cfg);
+uint8_t ltx_effective_sw_cfg(const ltx_core_t *core, int i, uint8_t cfg);
 bool ltx_sw_cfg_is_toggle(uint8_t eff_cfg);
+const ltx_hardware_t *ltx_hardware(const ltx_core_t *core);
+bool ltx_has_feature(const ltx_core_t *core, uint8_t feature);
+void ltx_power_hold(ltx_core_t *core, bool enabled);
+void ltx_hardware_defaults(ltx_core_t *core);
+void ltx_hardware_model_defaults(ltx_core_t *core, ltx_model_t *model);
+void ltx_hardware_calib_defaults(ltx_core_t *core, int axis);
 
 /* Analog, digital inputs, switches, trims */
 void ltx_adc_tick(ltx_core_t *core, uint16_t dt_ms);

@@ -41,5 +41,6 @@
 #define MSP2_LTX_FINDER          0x4C12 /* [on], reply [on] */
 #define MSP2_LTX_TELEMETRY       0x4C13 /* [clear?], reply ltx_telem_state_t */
 #define MSP2_LTX_FORCE_RF        0x4C14 /* [on], RAM-only recovery override (resets on power-off) */
+#define MSP2_LTX_HARDWARE        0x4C15 /* version, features, switch masks, battery range, CRSF baud */
 
 #endif /* LTX_MSP_IDS_H */

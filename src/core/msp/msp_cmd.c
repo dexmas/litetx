@@ -36,12 +36,29 @@ bool ltx_msp_cmd_info(ltx_msp_req_t *r, uint16_t cmd)
         r->rlen = 3;
         break;
 
+    case MSP2_LTX_HARDWARE: {
+        const ltx_hardware_t *hw = ltx_hardware(core);
+        resp[0] = 1;
+        resp[1] = hw->features;
+        resp[2] = hw->switch_mask;
+        resp[3] = hw->two_pos_mask;
+        resp[4] = hw->three_pos_mask;
+        resp[5] = hw->feedback_flags;
+        resp[6] = (uint8_t)hw->battery_empty_mv;
+        resp[7] = (uint8_t)(hw->battery_empty_mv >> 8);
+        resp[8] = (uint8_t)hw->battery_full_mv;
+        resp[9] = (uint8_t)(hw->battery_full_mv >> 8);
+        for (int i = 0; i < 4; i++) resp[10 + i] = (uint8_t)(hw->crsf_baud >> (i * 8));
+        r->rlen = 14;
+        break;
+    }
+
     case MSP_BOARD_INFO:
-        memcpy(resp, "T8L ", 4);
+        memcpy(resp, ltx_hardware(core)->board_id, 4);
         resp[4] = 1;
         resp[5] = 0; /* HW rev */
         resp[6] = 0;
-        resp[7] = 0; /* target capabilities, none */
+        resp[7] = 0; /* Standard MSP capabilities; board features use MSP2_LTX_HARDWARE. */
         resp[8] = 6; /* target name length */
         memcpy(&resp[9], "LiteTX", 6);
         r->rlen = 15;
@@ -241,6 +258,7 @@ static void reset_model(ltx_msp_req_t *r)
     }
     uint8_t prev_mid = core->store.models[idx].crsf_model_id;
     ltx_model_init_defaults(&core->store.models[idx], idx);
+    ltx_hardware_model_defaults(core, &core->store.models[idx]);
     if (idx == core->store.global.active_model_idx) {
         for (int i = 0; i < LTX_NUM_SWITCHES; i++) {
             core->sw_state[i] = core->store.models[idx].saved_sw_state[i];

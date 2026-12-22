@@ -156,6 +156,52 @@ void ltx_update_leds(ltx_core_t *core)
         }
     }
 
+    if (core->hal->rgb_write) {
+        uint8_t r = 0, g = 0, b = 0;
+        if (core->power_state == LTX_PWR_OFF) {
+            if (core->charging) r = 255;
+        } else if (core->power_state == LTX_PWR_TURNING_ON) {
+            b = (uint8_t)(core->power_led_countdown * 63U);
+        } else if (core->power_state == LTX_PWR_TURNING_OFF) {
+            r = (uint8_t)(core->power_led_countdown * 63U);
+        } else if (core->power_state == LTX_PWR_CALIBRATING) {
+            r = g = core->leds[0] ? 255 : 0;
+        } else if (core->lowbat_active) {
+            uint32_t phase = now_ms % 2000U;
+            r = phase < 150U || (phase >= 350U && phase < 500U) ? 255 : 0;
+        } else if (core->startup_warn_pending) {
+            r = ((now_ms / 250U) & 1U) ? 255 : 0;
+        } else if (core->rf_lost_active) {
+            r = b = ((now_ms / 250U) & 1U) ? 255 : 0;
+        } else if (core->finder_active) {
+            g = core->leds[0] ? 255 : 0;
+        } else if (core->store.global.led_mode == LTX_LED_MODE_MODEL) {
+            uint32_t count = core->store.global.active_model_idx + 1U;
+            uint32_t phase = now_ms % ((count + 2U) * 400U);
+            b = phase < count * 400U && phase % 400U < 200U ? 255 : 0;
+        } else if (core->store.global.led_mode == LTX_LED_MODE_SIGNAL && !core->int_rf_active) {
+            b = 255;
+        } else if (core->store.global.led_mode == LTX_LED_MODE_SIGNAL && !core->telem.connected) {
+            r = g = (now_ms % 1000U < 500U) ? 255 : 0;
+        } else {
+            uint8_t level = core->store.global.led_mode == LTX_LED_MODE_SIGNAL
+                                ? (core->telem.connected ? core->telem.signal_bars : 0)
+                                : (core->vbat_pct >= 75   ? 4
+                                   : core->vbat_pct >= 50 ? 3
+                                   : core->vbat_pct >= 25 ? 2
+                                                          : 1);
+            r = level <= 2 ? 255 : 0;
+            g = level >= 2 ? 255 : 0;
+            b = level == 4 ? 255 : 0;
+        }
+        core->hal->rgb_write(r, g, b);
+        core->leds[0] = r != 0;
+        core->leds[1] = g != 0;
+        core->leds[2] = b != 0;
+        core->leds[3] = core->leds[4] = core->leds[5] = 0;
+        return;
+    }
+
     static const ltx_pin_t k_led_pins[6] = { LTX_PIN_LED0, LTX_PIN_LED1,       LTX_PIN_LED2,
                                              LTX_PIN_LED3, LTX_PIN_LED_TRIM_A, LTX_PIN_LED_TRIM_B };
     for (int i = 0; i < 6; i++) {

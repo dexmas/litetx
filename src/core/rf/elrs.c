@@ -336,7 +336,7 @@ void ltx_elrs_discovery_tick(ltx_core_t *core, uint32_t now_ms)
         bool tx_alive = core->elrs_rx_seen && (now_ms - core->int_rf_last_rx_ms) < LTX_ELRS_ALIVE_MS;
         ltx_elrs_scan_finish(core, LTX_ELRS_SCAN_FAILED);
         /* Only auto-shutoff if the TX module is genuinely silent and recovery force-on is off */
-        if (tx_failed && !tx_alive && !core->rf_force_on) {
+        if (tx_failed && !tx_alive && !core->rf_force_on && ltx_has_feature(core, LTX_HW_ELRS)) {
             core->store.global.rf_off = 1U;
             core->sf_rf_override = false;
             ltx_set_rf(core, false);
@@ -559,7 +559,7 @@ void ltx_elrs_try_pending(ltx_core_t *core, bool final)
 
 bool ltx_elrs_command(ltx_core_t *core, uint8_t cmd)
 {
-    if (cmd > 1U || !core->int_rf_active) return false;
+    if (cmd > 1U || !core->int_rf_active || (cmd == 1U && !ltx_has_feature(core, LTX_HW_ELRS))) return false;
     ltx_beep_set_reason(core, LTX_BEEP_SRC_ELRS);
     ltx_beep_normal(core, LTX_BEEP_MS);
     if (elrs_exec_cmd(core, cmd)) { /* ids are cleared whenever the TX module may have changed */

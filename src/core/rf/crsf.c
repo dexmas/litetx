@@ -88,6 +88,8 @@ static void crsf_handle_frame(ltx_core_t *core, const uint8_t *frame, uint16_t l
     const uint8_t *p = &frame[3];
     uint16_t plen = (uint16_t)(flen - 2U); /* payload without type and CRC */
 
+    if (core->hal->telemetry_mirror) core->hal->telemetry_mirror(frame, len);
+
     core->int_rf_last_rx_ms = core->hal->millis();
     core->elrs_rx_seen = true;
     core->elrs_tx_quiet_active = false;

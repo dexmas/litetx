@@ -37,10 +37,11 @@ static uint8_t startup_conditions(const ltx_core_t *core, const ltx_model_t *m)
         flags |= LTX_WARN_THROTTLE;
     }
     for (int i = 0; i < LTX_NUM_SWITCHES; i++) {
+        if (!(ltx_hardware(core)->switch_mask & (1U << i))) continue;
         if (m->sw_warning[i] == 0U) continue;
         uint8_t want = (uint8_t)(m->sw_warning[i] - 1U);
         /* a 2-POS lever only reports 0 (up) or 1 (middle or down) */
-        if (want > 1U && ltx_effective_sw_cfg(i, m->switch_cfg[i]) == LTX_SW_CFG_2POS) want = 1U;
+        if (want > 1U && ltx_effective_sw_cfg(core, i, m->switch_cfg[i]) == LTX_SW_CFG_2POS) want = 1U;
         if (core->sw_state[i] != want) flags |= LTX_WARN_SWITCH;
     }
     return flags;

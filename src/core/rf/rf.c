@@ -55,7 +55,7 @@ void ltx_int_rf_power(ltx_core_t *core, bool on)
     bool cold_on = on && !core->int_rf_powered;
     core->int_rf_powered = on;
     core->hal->int_rf_set_power(on);
-    if (cold_on) {
+    if (cold_on && ltx_has_feature(core, LTX_HW_ELRS)) {
         core->elrs_tx_quiet_active = true;
         core->elrs_tx_ready_ms = core->hal->millis() + LTX_ELRS_TX_QUIET_MS;
     } else if (!on) {

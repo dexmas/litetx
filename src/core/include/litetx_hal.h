@@ -84,9 +84,41 @@ typedef enum {
 
 typedef enum {
     LTX_USB_MODE_OFF = 0,
-    LTX_USB_MODE_HID = 1, /* normal power-on */
-    LTX_USB_MODE_VCP = 2  /* M held at power-on: MSP + passthrough */
+    LTX_USB_MODE_HID = 1, /* simulator joystick */
+    LTX_USB_MODE_VCP = 2  /* MSP configuration and optional RF passthrough */
 } ltx_usb_mode_t;
+
+#define LTX_HW_POT              0x01U
+#define LTX_HW_TRIMS            0x02U
+#define LTX_HW_ELRS             0x04U
+#define LTX_HW_PASSTHROUGH      0x08U
+#define LTX_HW_RGB              0x10U
+#define LTX_HW_BT_MIRROR        0x20U
+#define LTX_HW_ROM_DFU          0x40U
+#define LTX_HW_USB_VCP_DEFAULT  0x80U
+#define LTX_FEEDBACK_BUZZER     0U
+#define LTX_FEEDBACK_HAPTIC     1U
+#define LTX_FEEDBACK_RGB_STATUS 2U
+
+typedef struct {
+    char board_id[4];
+    uint8_t features;
+    uint8_t switch_mask;
+    uint8_t two_pos_mask;
+    uint8_t three_pos_mask;
+    uint8_t feedback_flags;
+    uint32_t crsf_baud;
+    uint16_t battery_empty_mv;
+    uint16_t battery_full_mv;
+    uint16_t battery_warning_mv;
+} ltx_hardware_t;
+
+typedef struct {
+    bool power_down;
+    bool menu_down;
+    bool charging;
+    uint8_t switches[5]; /* physical positions, 0..1 or 0..2 */
+} ltx_controls_t;
 
 typedef struct {
     const char *target_name;
@@ -103,6 +135,7 @@ typedef struct {
     void (*gpio_write)(ltx_pin_t pin, bool high);
     void (*adc_read_all)(uint16_t out_raw[LTX_ADC_COUNT]);
 
+    /* Feedback pulses: haptic targets use volume as strength and ignore frequency. */
     void (*buzzer_tone)(uint16_t freq_hz, uint8_t volume_pct);
     void (*buzzer_stop)(void);
 
@@ -122,6 +155,14 @@ typedef struct {
     /* Saved only on power-off or explicit save, to spare the flash */
     bool (*flash_load)(void *blob, uint32_t size);
     bool (*flash_save)(const void *blob, uint32_t size);
+
+    /* Optional board interface. NULL hardware retains the original T8L behavior. */
+    const ltx_hardware_t *hardware;
+    void (*read_controls)(ltx_controls_t *controls);
+    void (*power_hold)(bool enabled);
+    void (*rgb_write)(uint8_t red, uint8_t green, uint8_t blue);
+    uint16_t (*battery_mv)(uint16_t raw);
+    void (*telemetry_mirror)(const uint8_t *frame, uint16_t len);
 } ltx_hal_t;
 
 #ifdef __cplusplus

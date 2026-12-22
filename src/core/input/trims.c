@@ -73,6 +73,11 @@ static void trim_ladder(ltx_core_t *core, ltx_model_t *m, uint8_t key, bool ladd
 
 void ltx_scan_trims(ltx_core_t *core, ltx_model_t *m, uint32_t now_ms, bool allow_trims)
 {
+    if (!ltx_has_feature(core, LTX_HW_TRIMS)) {
+        core->trim_key_a = core->trim_key_b = 0;
+        core->leds[4] = core->leds[5] = 0;
+        return;
+    }
     core->trim_key_a = ltx_decode_trim_ladder(core->adc_filtered[LTX_ADC_LADDER_A]);
     core->trim_key_b = ltx_decode_trim_ladder(core->adc_filtered[LTX_ADC_LADDER_B]);
     if (allow_trims && (core->trim_key_a != 0 || core->trim_key_b != 0) && (now_ms - core->last_trim_step_ms >= 200U)) {

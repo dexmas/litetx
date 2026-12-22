@@ -90,6 +90,14 @@ static void update_battery_from_adc(ltx_core_t *core, uint16_t dt_ms)
     mv = (mv * scale + 500U) / 1000U;
     if (mv > 65535U) mv = 65535U;
 
+    if (core->hal->battery_mv) {
+        const ltx_hardware_t *hw = ltx_hardware(core);
+        mv = ((uint32_t)core->hal->battery_mv(core->adc_filtered[LTX_ADC_VBAT]) * scale + 500U) / 1000U;
+        if (mv > 65535U) mv = 65535U;
+        int32_t span = (int32_t)hw->battery_full_mv - hw->battery_empty_mv;
+        pct_x10 = span > 0 ? ltx_clamp_i32(((int32_t)mv - hw->battery_empty_mv) * 1000 / span, 0, 1000) : 0;
+    }
+
     int32_t mv_diff = (int32_t)mv - (int32_t)core->vbat_mv;
     if (mv_diff < 0) mv_diff = -mv_diff;
     if (snap || mv_diff >= (int32_t)LTX_VBAT_HYST_MV) {
@@ -102,7 +110,7 @@ static void update_battery_from_adc(ltx_core_t *core, uint16_t dt_ms)
         core->vbat_pct = (uint8_t)((pct_x10 + 5) / 10);
     }
 
-    core->charging = core->hal->gpio_read(LTX_PIN_CHG_DET);
+    if (!core->hal->read_controls) core->charging = core->hal->gpio_read(LTX_PIN_CHG_DET);
 }
 
 void ltx_adc_tick(ltx_core_t *core, uint16_t dt_ms)
@@ -179,7 +187,6 @@ static bool cal_commit(ltx_core_t *core)
 
 bool ltx_core_calibration(ltx_core_t *core, uint8_t op)
 {
-    ltx_global_t *g = &core->store.global;
     switch (op) {
     case 0:
         if (core->power_state != LTX_PWR_RUNNING) return false;
@@ -212,7 +219,7 @@ bool ltx_core_calibration(ltx_core_t *core, uint8_t op)
 
     case 4:
         if (core->power_state != LTX_PWR_RUNNING) return false;
-        for (int i = 0; i < 5; i++) ltx_calib_defaults(&g->calib[i], i);
+        for (int i = 0; i < 5; i++) ltx_hardware_calib_defaults(core, i);
         core->ram_state_dirty = true;
         ltx_beep_set_reason(core, LTX_BEEP_SRC_CALIB);
         ltx_beep_normal(core, LTX_BEEP_MS);

@@ -228,6 +228,7 @@ uint32_t ltx_msp_reply_payload_max(uint16_t cmd)
     switch (cmd) {
     case MSP_NAME:                return 16U;
     case MSP_BOARD_INFO:          return 15U;
+    case MSP2_LTX_HARDWARE:       return 14U;
     case MSP_RC:                  return LTX_T8L_CHANNELS * 2U;
     case MSP_ANALOG:              return 9U;
     case MSP2_LTX_STATUS:         return (uint32_t)sizeof(ltx_msp_status_payload_t);

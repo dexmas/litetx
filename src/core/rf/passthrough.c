@@ -12,6 +12,7 @@
 /* Only the internal module is wired for passthrough (USART1 PA9/PA10, EN PB13, BOOT PB14) */
 bool ltx_core_enter_passthrough(ltx_core_t *core)
 {
+    if (!ltx_has_feature(core, LTX_HW_PASSTHROUGH)) return false;
     if (core->power_state != LTX_PWR_RUNNING || core->usb_mode != LTX_USB_MODE_VCP || !core->int_rf_active) {
         return false;
     }
@@ -46,7 +47,7 @@ void ltx_core_exit_passthrough(ltx_core_t *core)
     if (core->power_state != LTX_PWR_PASSTHROUGH) return;
     core->power_state = LTX_PWR_RUNNING;
     core->pt_baud_pending = 0;
-    core->hal->int_rf_set_baud(LTX_INT_CRSF_BAUD);
+    core->hal->int_rf_set_baud(ltx_hardware(core)->crsf_baud);
     ltx_reset_link(core);
     ltx_reset_crsf_rx(core);
     if (core->hal->int_rf_exit_bootloader) {
