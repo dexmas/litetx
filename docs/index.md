@@ -53,6 +53,8 @@ features:
     linkText: Backup & recovery
 ---
 
+The RadioMaster T8L remains the tested hardware platform. An [experimental modified LiteRadio 2 build](/guide/literadio2) adds Crossfire and Bluetooth support and uses a separate installation procedure.
+
 <div class="ltx-home-extra">
 <div class="ltx-bento">
 <div class="ltx-card">

@@ -1,5 +1,7 @@
 # 2. First Boot & Connecting
 
+For the experimental Crossfire/Bluetooth LiteRadio 2, see the [modified LiteRadio guide](./literadio2). Hardware-specific instructions below describe the T8L.
+
 ## Turning the Radio On and Off
 
 - **Power On:** Hold the **Power** button for **1.5 seconds** (default). The 4 LEDs count up `1 → 2 → 3 → 4`, followed by a short beep.

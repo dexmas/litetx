@@ -1,11 +1,14 @@
 # 7. Backup, Alarms & Troubleshooting
 
+For the experimental Crossfire/Bluetooth LiteRadio 2, see the [modified LiteRadio guide](./literadio2). Hardware-specific instructions below describe the T8L.
+
 ## Settings Backup & Restore (`System → Backup & DFU`)
 
 Keep a backup before updating firmware or making major changes:
 
 - **Export `.bin`:** Saves all your settings into one backup file (`litetx-settings-YYYY-MM-DD.bin`), including:
   - Stick & S1 wheel calibration
+  - Battery voltage calibration
   - Global settings (buttons, LED mode, alarms, buzzer, stick filter, RF on/off, finder range)
   - All **10 model slots** (inputs, mixes, curves, outputs, trims, logical switches, special functions, warnings, Receiver IDs)
 - **Import `.bin`:** Checks the backup file for errors, restores all 10 models and settings to your radio, and saves them automatically.
@@ -17,6 +20,7 @@ Stick calibration matches each individual radio's gimbals. If you load a backup 
 ## Sound & Alarms (`System → Sound` & `System → Alarms`)
 
 - **Sound:** Mute or unmute the buzzer, adjust volume (`1–100%`), and toggle Mix Midtone Beeps.
+- **Vibration on LiteRadio 2:** The same page is called **Vibration** and controls motor strength and notification pulses. See the [LiteRadio guide](./literadio2#vibration-and-the-rgb-indicator) for its RGB light patterns.
 - **Low Battery Alarm:** Beeps when the radio battery stays below your voltage threshold (default `6.80 V`) for 2 seconds and repeats at your chosen interval.
   - **Safety:** The low-battery alarm **only warns you** — it never turns off the radio while you are flying.
   - Automatically silenced while plugged in and charging.

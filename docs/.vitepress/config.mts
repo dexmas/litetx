@@ -24,6 +24,7 @@ export default defineConfig({
           { text: '1. Flashing LiteTX', link: '/guide/flashing' },
           { text: '2. First Boot & Connecting', link: '/guide/getting-started' },
           { text: '3. Stick & Pot Calibration', link: '/guide/calibration' },
+          { text: 'Modified LiteRadio 2 (experimental)', link: '/guide/literadio2' },
         ],
       },
       {

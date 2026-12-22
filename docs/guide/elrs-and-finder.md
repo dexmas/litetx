@@ -1,5 +1,7 @@
 # 6. ELRS, Telemetry & Finder
 
+For the experimental Crossfire/Bluetooth LiteRadio 2, see the [modified LiteRadio guide](./literadio2). Hardware-specific instructions below describe the T8L.
+
 LiteTX controls the T8L's built-in **ExpressLRS** module directly with live telemetry, lost-model recovery, and full parameter access.
 
 ## Binding a Receiver

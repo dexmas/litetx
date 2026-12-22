@@ -1,5 +1,7 @@
 # 5. Switches, Buttons & LEDs
 
+For the experimental Crossfire/Bluetooth LiteRadio 2, see the [modified LiteRadio guide](./literadio2). Hardware-specific instructions below describe the T8L.
+
 ## Physical Switches (`Switches → Physical Switches`)
 
 Switch behavior is configured **per model**:

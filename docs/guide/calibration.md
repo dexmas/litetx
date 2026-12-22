@@ -1,5 +1,7 @@
 # 3. Stick & Pot Calibration
 
+For the experimental Crossfire/Bluetooth LiteRadio 2, see the [modified LiteRadio guide](./literadio2). Hardware-specific instructions below describe the T8L.
+
 After flashing LiteTX for the first time, calibrate your gimbals and the **S1** wheel so every stick centers cleanly at `0%` and reaches full `-100%` / `+100%` smoothly.
 
 ::: info Safe While Calibrating
@@ -38,6 +40,12 @@ Under **System → Sticks & Calibration → Stick Filter**, you can tune how sti
 - **OFF:** Uses every raw ADC reading with zero averaging for minimum latency.
 
 *(Battery voltage uses its own separate ~1-second low-pass filter and deadband, so RF bursts and USB charging ripple will not make the battery readout jitter.)*
+
+## Battery Voltage Calibration
+
+Open **System → Sticks & Calibration → Battery Calibration**. Measure the battery terminals with a multimeter while the radio is on, then enter that reading in volts and click **Apply Calibration**. Keep the same power and RF state during the measurement. For example, enter `8.370` for a meter reading of 8.370 V.
+
+Wait a few seconds for the displayed voltage to settle, compare it with the meter again, and click **Save changes** to keep the calibration. **Reset Battery Calibration** restores the original voltage conversion. The battery warning threshold is configured separately under **System → Alarms**.
 
 ## Trims
 

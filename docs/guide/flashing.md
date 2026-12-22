@@ -1,5 +1,7 @@
 # 1. Flashing LiteTX
 
+For the experimental Crossfire/Bluetooth LiteRadio 2, see the [modified LiteRadio guide](./literadio2). Hardware-specific instructions below describe the T8L.
+
 You can flash **LiteTX** onto your RadioMaster T8L directly from your web browser — no extra tools or desktop software required.
 
 ::: tip Safe to Try
