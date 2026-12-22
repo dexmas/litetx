@@ -1,6 +1,7 @@
 import { LtxLiveStatus, LtxModelConfig } from '../msp/litetxEngine';
 import { clamp } from '../lib/util';
 import { RadioActions } from '../hooks/useRadioActions';
+import { useHardware } from '../components/HardwareContext';
 
 interface ChannelsPageProps {
   status: LtxLiveStatus;
@@ -15,6 +16,7 @@ function trimStep(prev: number, delta: number): number {
 }
 
 export function ChannelsPage({ status, modelCfg, pushModelUpdate }: ChannelsPageProps) {
+  const hw = useHardware();
   return (
     <div>
       <div className="section-header">
@@ -53,26 +55,30 @@ export function ChannelsPage({ status, modelCfg, pushModelUpdate }: ChannelsPage
             { label: 'SC (CH8)', idx: 2 },
             { label: 'SD (CH9)', idx: 3 },
           ] as const
-        ).map(({ label, idx }) => (
-          <div key={label} className="sw-card">
-            <div className="sw-title">{label}</div>
-            <div style={{ fontWeight: 700, color: '#1e3a8a' }}>
-              {idx === 1 || idx === 2
-                ? modelCfg?.switchCfg[idx] === 0
-                  ? status.swState[idx]
-                    ? 'DOWN'
-                    : 'UP'
-                  : status.swState[idx] === 0
-                    ? 'UP'
-                    : status.swState[idx] === 1
-                      ? 'MID'
-                      : 'DOWN'
-                : status.swState[idx]
-                  ? 'ON'
-                  : 'OFF'}
+        )
+          .filter(({ idx }) => !!(hw.switchMask & (1 << idx)))
+          .map(({ label, idx }) => (
+            <div key={label} className="sw-card">
+              <div className="sw-title">
+                {hw.boardId === 'LR2' ? `${['SA', 'SB', 'SC', 'SD'][idx]} (CH${idx + 5})` : label}
+              </div>
+              <div style={{ fontWeight: 700, color: '#1e3a8a' }}>
+                {idx === 1 || idx === 2
+                  ? modelCfg?.switchCfg[idx] === 0
+                    ? status.swState[idx]
+                      ? 'DOWN'
+                      : 'UP'
+                    : status.swState[idx] === 0
+                      ? 'UP'
+                      : status.swState[idx] === 1
+                        ? 'MID'
+                        : 'DOWN'
+                  : status.swState[idx]
+                    ? 'ON'
+                    : 'OFF'}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}>

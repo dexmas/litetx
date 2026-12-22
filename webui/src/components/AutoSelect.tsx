@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { LtxLiveStatus, LtxModelConfig } from '../msp/litetxEngine';
 import { PickerOption } from '../lib/pickers';
+import { useHardware } from './HardwareContext';
+import { sourceAvailable, sourceName, switchAvailable } from '../lib/hardware';
 
 const AUTO_VAL = -1;
 const STICK_MOVE_THRESHOLD = 450; // ~25% of full ADC travel
@@ -171,7 +173,9 @@ interface SwitchSelectProps {
 }
 
 export function SwitchSelect(props: SwitchSelectProps) {
-  return <AutoSelect mode="switch" {...props} />;
+  const hw = useHardware();
+  const options = props.options.filter((option) => option.id === props.value || switchAvailable(option.id, hw));
+  return <AutoSelect mode="switch" {...props} options={options} />;
 }
 
 interface SourceSelectProps {
@@ -184,5 +188,12 @@ interface SourceSelectProps {
 }
 
 export function SourceSelect(props: SourceSelectProps) {
-  return <AutoSelect mode="source" {...props} />;
+  const hw = useHardware();
+  const options = props.options
+    .filter((option) => option.id === props.value || sourceAvailable(option.id, hw))
+    .map((option) => ({
+      ...option,
+      label: sourceName(option.id, option.label, hw) + (sourceAvailable(option.id, hw) ? '' : ' (unavailable)'),
+    }));
+  return <AutoSelect mode="source" {...props} options={options} />;
 }

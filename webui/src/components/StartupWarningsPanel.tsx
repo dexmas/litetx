@@ -2,6 +2,7 @@ import { LtxModelConfig } from '../msp/litetxEngine';
 import { RadioActions } from '../hooks/useRadioActions';
 import { NumberInput } from './NumberInput';
 import { clamp } from '../lib/util';
+import { useHardware } from './HardwareContext';
 
 interface StartupWarningsPanelProps {
   modelCfg: LtxModelConfig;
@@ -21,6 +22,7 @@ const SW_CFG_2POS = 0; /* C LTX_SW_CFG_2POS */
 
 /* Per-model startup checks: at power-on and model change, RF output waits until they pass */
 export function StartupWarningsPanel({ modelCfg, pushModelUpdate }: StartupWarningsPanelProps) {
+  const hw = useHardware();
   const setSw = (idx: number, value: number) => {
     const next = [...modelCfg.swWarning];
     next[idx] = value;
@@ -76,7 +78,7 @@ export function StartupWarningsPanel({ modelCfg, pushModelUpdate }: StartupWarni
         </div>
       </div>
 
-      {SWITCHES.map(({ idx, label, positions }) => {
+      {SWITCHES.filter(({ idx }) => !!(hw.switchMask & (1 << idx))).map(({ idx, label, positions }) => {
         /* SB / SC set to 2-POS only report up (0) or middle-or-down (1) */
         const twoPos = (idx === 1 || idx === 2) && modelCfg.switchCfg[idx] === SW_CFG_2POS;
         const shown = twoPos ? ['Up', 'Down'] : positions;
@@ -98,8 +100,9 @@ export function StartupWarningsPanel({ modelCfg, pushModelUpdate }: StartupWarni
 
       <div className="setting-note">
         Checked at power-on and when you change model. Until the throttle is at or below the set limit (default -90 %)
-        and every checked switch is in its position, nothing is sent to the receiver or the USB joystick, the 4 LEDs
-        blink and the radio beeps every second. The USB joystick is held the same way.
+        and every checked switch is in its position, nothing is sent to the receiver or the USB joystick,
+        {hw.rgb ? ' the light flashes red' : ' the 4 LEDs blink'} and the radio beeps every second. The USB joystick is
+        held the same way.
       </div>
     </div>
   );

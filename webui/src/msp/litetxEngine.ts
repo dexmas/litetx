@@ -38,6 +38,7 @@ export const MSP2_LTX_FINDER = 0x4c12; // [on]: start / stop the ELRS Finder
 export const MSP2_LTX_TELEMETRY = 0x4c13; // [clear?]: read (or clear) CRSF telemetry sensors
 export const MSP2_LTX_FORCE_RF = 0x4c14; // [on]: RAM-only recovery override (resets on power-off)
 
+export const MSP2_LTX_HARDWARE = 0x4c15;
 export const LTX_TELEM_SIZE = 109; // sizeof(ltx_telem_state_t)
 export const TELEM_SEEN_LINK = 0x01;
 export const TELEM_SEEN_BATT = 0x02;

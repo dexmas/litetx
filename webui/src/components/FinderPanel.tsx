@@ -4,6 +4,7 @@ import { clamp } from '../lib/util';
 import { NumberInput } from './NumberInput';
 import { RadioActions } from '../hooks/useRadioActions';
 import { Radio } from '../hooks/useRadio';
+import { useHardware } from './HardwareContext';
 
 interface FinderPanelProps {
   status: LtxLiveStatus;
@@ -15,8 +16,9 @@ interface FinderPanelProps {
 
 const SRC_LABEL = ['No link', 'RSSI', 'SNR', 'LQ'];
 
-/* ELRS Finder: start / stop, live strength, settings, and last saved GPS coordinates */
+/* Model Finder: start / stop, live strength, settings, and last saved GPS coordinates */
 export function FinderPanel({ status, globalCfg, pushGlobalUpdate, sendMspV2, setNotice }: FinderPanelProps) {
+  const hw = useHardware();
   const [copied, setCopied] = useState(false);
   const g = globalCfg;
   const active = status.finderActive;
@@ -24,7 +26,7 @@ export function FinderPanel({ status, globalCfg, pushGlobalUpdate, sendMspV2, se
 
   const setFinder = async (on: boolean) => {
     const res = await sendMspV2(MSP2_LTX_FINDER, new Uint8Array([on ? 1 : 0]), true, 'MSP2_LTX_FINDER');
-    if (!res || !res.ok) setNotice('ELRS Finder needs the radio powered on with RF enabled.');
+    if (!res || !res.ok) setNotice('Model Finder needs the radio powered on with RF enabled.');
   };
 
   /* far / near must stay at least 20 dB apart */
@@ -67,7 +69,7 @@ export function FinderPanel({ status, globalCfg, pushGlobalUpdate, sendMspV2, se
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="panel-box">
         <div className="comm-title" style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
-          ELRS Finder
+          Model Finder
           <button
             className={`small-btn${active ? ' danger' : ''}`}
             style={{ marginLeft: 'auto' }}
@@ -82,10 +84,10 @@ export function FinderPanel({ status, globalCfg, pushGlobalUpdate, sendMspV2, se
         </div>
 
         <div className="setting-note" style={{ margin: '0 0 14px', padding: 0, fontSize: '0.9em' }}>
-          Helps you find a lost model, for example after a crash in tall grass or trees. The radio listens to the signal
-          from the model's ELRS receiver: the stronger it gets, the faster it beeps and the more LEDs light, like a
-          "hotter / colder" game. Walk in the direction where the beeps speed up. The model's battery must still be
-          connected so its receiver keeps sending.
+          Helps you find a lost model. The radio follows the receiver signal: stronger reception produces faster
+          {hw.haptic ? ' vibration pulses' : ' beeps'} and {hw.rgb ? 'green light flashes' : 'more lit LEDs'}. Walk in
+          the direction where the {hw.haptic ? 'pulses' : 'beeps'} speed up. The model's battery must remain connected
+          so its receiver keeps sending.
         </div>
 
         {active && (
@@ -105,7 +107,7 @@ export function FinderPanel({ status, globalCfg, pushGlobalUpdate, sendMspV2, se
         )}
 
         <div className="setting-item">
-          <span className="setting-label">Far (slowest beep)</span>
+          <span className="setting-label">Far (slowest {hw.haptic ? 'pulse' : 'beep'})</span>
           <div className="setting-control">
             <NumberInput min={-120} max={-50} value={g.finderFarDbm} onCommit={setFar} />
             <span style={unit}>dBm</span>
@@ -113,7 +115,7 @@ export function FinderPanel({ status, globalCfg, pushGlobalUpdate, sendMspV2, se
         </div>
 
         <div className="setting-item">
-          <span className="setting-label">Near (fastest beep)</span>
+          <span className="setting-label">Near (fastest {hw.haptic ? 'pulse' : 'beep'})</span>
           <div className="setting-control">
             <NumberInput min={-90} max={-20} value={g.finderNearDbm} onCommit={setNear} />
             <span style={unit}>dBm</span>
@@ -121,9 +123,9 @@ export function FinderPanel({ status, globalCfg, pushGlobalUpdate, sendMspV2, se
         </div>
 
         <div className="setting-note">
-          Far and Near set the signal range the beeps cover: at Far or weaker the beeps are slowest, at Near or stronger
-          they are fastest. Start it here, with a button action or a special function. When you get close, lower the TX
-          power so the signal does not reach Near too early.
+          Far and Near set the signal range the {hw.haptic ? 'pulses' : 'beeps'} cover: at Far or weaker they are
+          slowest, at Near or stronger they are fastest. Start it here, with a button action or a special function. When
+          you get close, lower the TX power so the signal does not reach Near too early.
         </div>
       </div>
 

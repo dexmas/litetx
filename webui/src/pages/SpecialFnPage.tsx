@@ -1,5 +1,7 @@
 import { LtxLiveStatus, LtxModelConfig, LtxSpecialFn } from '../msp/litetxEngine';
 import { BTN_ACTION_NAMES } from '../lib/constants';
+import { useHardware } from '../components/HardwareContext';
+import { buttonOptions } from '../lib/hardware';
 import { switchOptions } from '../lib/pickers';
 import { clamp } from '../lib/util';
 import { NumberInput } from '../components/NumberInput';
@@ -27,7 +29,7 @@ const SF_FUNC_NAMES: { id: number; label: string }[] = [
   { id: SF_PLAY_BEEP, label: 'Play Beep' },
   { id: SF_SET_RF, label: 'RF Power' },
   { id: SF_RESET_TRIMS, label: 'Reset Trims' },
-  { id: SF_ELRS_FINDER, label: 'ELRS Finder' },
+  { id: SF_ELRS_FINDER, label: 'Model Finder' },
   { id: SF_RUN_ACTION, label: 'Radio Action' },
 ];
 
@@ -45,6 +47,8 @@ function withFunc(sf: LtxSpecialFn, func: number): LtxSpecialFn {
 
 /* Special Functions (SF1–SF8): switch-triggered actions */
 export function SpecialFnPage({ status, modelCfg, pushModelUpdate }: SpecialFnPageProps) {
+  const hw = useHardware();
+  const actions = buttonOptions(SF_ACTION_OPTIONS, hw);
   const update = (idx: number, next: LtxSpecialFn) => {
     const nextFns = [...modelCfg.specialFns];
     nextFns[idx] = next;
@@ -84,7 +88,7 @@ export function SpecialFnPage({ status, modelCfg, pushModelUpdate }: SpecialFnPa
                   <select value={sf.func} onChange={(e) => update(idx, withFunc(sf, +e.target.value))}>
                     {SF_FUNC_NAMES.map((fn) => (
                       <option key={fn.id} value={fn.id}>
-                        {fn.label}
+                        {hw.haptic && fn.id === SF_PLAY_BEEP ? 'Vibrate' : fn.label}
                       </option>
                     ))}
                   </select>
@@ -115,9 +119,9 @@ export function SpecialFnPage({ status, modelCfg, pushModelUpdate }: SpecialFnPa
                         value={sf.param1 === 3 || sf.param1 === 4 ? sf.param1 : 1}
                         onChange={(e) => update(idx, { ...sf, param1: +e.target.value })}
                       >
-                        <option value={1}>1 beep</option>
-                        <option value={3}>2 beeps</option>
-                        <option value={4}>4 beeps</option>
+                        <option value={1}>{hw.haptic ? '1 pulse' : '1 beep'}</option>
+                        <option value={3}>{hw.haptic ? '2 pulses' : '2 beeps'}</option>
+                        <option value={4}>{hw.haptic ? '4 pulses' : '4 beeps'}</option>
                       </select>
                       <span style={{ fontSize: '0.88em', color: '#475569', fontWeight: 600 }}>Repeat</span>
                       <NumberInput
@@ -142,12 +146,14 @@ export function SpecialFnPage({ status, modelCfg, pushModelUpdate }: SpecialFnPa
                   )}
 
                   {sf.func === SF_ELRS_FINDER && (
-                    <span style={{ color: '#64748b', fontWeight: 600 }}>Finder beeps while the switch is on</span>
+                    <span style={{ color: '#64748b', fontWeight: 600 }}>
+                      Finder {hw.haptic ? 'vibrates' : 'beeps'} while the switch is on
+                    </span>
                   )}
 
                   {sf.func === SF_RUN_ACTION && (
                     <select value={sf.param1} onChange={(e) => update(idx, { ...sf, param1: +e.target.value })}>
-                      {SF_ACTION_OPTIONS.map((a) => (
+                      {actions.map((a) => (
                         <option key={a.id} value={a.id}>
                           {a.label}
                         </option>
@@ -162,9 +168,10 @@ export function SpecialFnPage({ status, modelCfg, pushModelUpdate }: SpecialFnPa
       </div>
 
       <div className="setting-note" style={{ marginTop: 12 }}>
-        Override Channel, RF Power and ELRS Finder stay active while the switch is on. Play Beep runs when the switch
-        turns on and repeats every N seconds while active (0 = once). Reset Trims and Radio Action run once when the
-        switch turns on. When RF Power turns off, the global RF setting comes back.
+        Override Channel, RF Power and Model Finder stay active while the switch is on.{' '}
+        {hw.haptic ? 'Vibrate' : 'Play Beep'} runs when the switch turns on and repeats every N seconds while active (0
+        = once). Reset Trims and Radio Action run once when the switch turns on. When RF Power turns off, the global RF
+        setting comes back.
       </div>
     </div>
   );

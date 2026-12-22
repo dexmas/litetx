@@ -42,13 +42,13 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'RF Settings',
     items: [
       { id: 'elrs', label: 'RF Module' },
-      { id: 'finder', label: 'ELRS Finder' },
+      { id: 'finder', label: 'Model Finder' },
     ],
   },
   {
     id: 'telemetry',
     label: 'Telemetry',
-    items: [{ id: 'telemetry', label: 'ELRS Telemetry' }],
+    items: [{ id: 'telemetry', label: 'Telemetry' }],
   },
   {
     id: 'system',

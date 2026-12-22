@@ -13,7 +13,9 @@ import { NumberInput } from '../components/NumberInput';
 import { MspLogPanel } from '../components/MspLogPanel';
 import { AlarmsPanel } from '../components/AlarmsPanel';
 import { CalibrationPanel } from '../components/CalibrationPanel';
+import { BatteryCalibrationPanel } from '../components/BatteryCalibrationPanel';
 import { Radio } from '../hooks/useRadio';
+import { useHardware } from '../components/HardwareContext';
 
 interface SystemPageProps {
   section: 'sound' | 'calibration' | 'alarms' | 'tools' | 'log';
@@ -52,6 +54,7 @@ export function SystemPage({
   setNotice,
   onEnterDfuFlasher,
 }: SystemPageProps) {
+  const hw = useHardware();
   const [backupBusy, setBackupBusy] = useState(false);
   const [forceRfBusy, setForceRfBusy] = useState(false);
   const importInputRef = useRef<HTMLInputElement | null>(null);
@@ -139,11 +142,11 @@ export function SystemPage({
       <div className="section-narrow">
         <div className="panel-box">
           <div className="comm-title" style={{ marginBottom: 12 }}>
-            Sound
+            {hw.haptic ? 'Vibration' : 'Sound'}
           </div>
 
           <div className="setting-item">
-            <span className="setting-label">Buzzer Audio</span>
+            <span className="setting-label">{hw.haptic ? 'Vibration' : 'Buzzer Audio'}</span>
             <input
               type="checkbox"
               checked={globalCfg.buzzerEnabled}
@@ -154,7 +157,7 @@ export function SystemPage({
           </div>
 
           <div className="setting-item">
-            <span className="setting-label">Buzzer Volume</span>
+            <span className="setting-label">{hw.haptic ? 'Vibration Strength' : 'Buzzer Volume'}</span>
             <input
               type="range"
               min={1}
@@ -167,7 +170,7 @@ export function SystemPage({
           </div>
 
           <div className="setting-item">
-            <span className="setting-label">Mix Midtone Beep</span>
+            <span className="setting-label">{hw.haptic ? 'Mix Midpoint Pulse' : 'Mix Midtone Beep'}</span>
             <input
               type="checkbox"
               checked={globalCfg.mixMidtoneBeep}
@@ -200,6 +203,13 @@ export function SystemPage({
             setNotice={setNotice}
           />
         </div>
+
+        <BatteryCalibrationPanel
+          status={status}
+          globalCfg={globalCfg}
+          pushGlobalUpdate={pushGlobalUpdate}
+          setNotice={setNotice}
+        />
 
         <div className="panel-box section-narrow">
           <div className="comm-title" style={{ marginBottom: 12 }}>
@@ -316,36 +326,43 @@ export function SystemPage({
           Recovery, Passthrough &amp; DFU
         </div>
 
-        <div className="setting-item">
-          <span className="setting-label">Force RF Power (Recovery)</span>
-          <label className="ltx-switch">
-            <input
-              type="checkbox"
-              role="switch"
-              disabled={forceRfBusy || status.powerState !== 2}
-              checked={status.rfForceOn}
-              onChange={(e) => {
-                handleForceRfToggle(e.target.checked);
-              }}
-            />
-            <span className="ltx-switch-track" />
-            <span className="ltx-switch-text">{status.rfForceOn ? 'ON' : 'OFF'}</span>
-          </label>
-        </div>
+        {hw.elrs && (
+          <>
+            <div className="setting-item">
+              <span className="setting-label">Force RF Power (Recovery)</span>
+              <label className="ltx-switch">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  disabled={forceRfBusy || status.powerState !== 2}
+                  checked={status.rfForceOn}
+                  onChange={(e) => {
+                    handleForceRfToggle(e.target.checked);
+                  }}
+                />
+                <span className="ltx-switch-track" />
+                <span className="ltx-switch-text">{status.rfForceOn ? 'ON' : 'OFF'}</span>
+              </label>
+            </div>
 
-        <div className="setting-note" style={{ marginBottom: 14 }}>
-          Emergency recovery override: keeps the internal ELRS module powered ON even when RF is OFF, and disables
-          silent-module auto-shutoff. Use this if an ELRS update reset serial pins or left the module unresponsive (so
-          you can wait 60 s for the module&apos;s WiFi hotspot to fix settings, or start ELRS Passthrough to reflash).
-          Temporary only—resets automatically when you power off or reboot.
-        </div>
-
-        <div className="setting-item">
-          <span className="setting-label">ELRS Passthrough</span>
-          <button className="small-btn" onClick={() => togglePassthrough(status.powerState)}>
-            {status.powerState === 5 ? 'Exit Passthrough' : 'Start Passthrough'}
-          </button>
-        </div>
+            <div className="setting-note" style={{ marginBottom: 14 }}>
+              Emergency recovery override: keeps the internal ELRS module powered ON even when RF is OFF, and disables
+              silent-module auto-shutoff. Use this if an ELRS update reset serial pins or left the module unresponsive
+              (so you can wait 60 s for the module&apos;s WiFi hotspot to fix settings, or start ELRS Passthrough to
+              reflash). Temporary only—resets automatically when you power off or reboot.
+            </div>
+          </>
+        )}
+        {hw.passthrough && (
+          <>
+            <div className="setting-item">
+              <span className="setting-label">ELRS Passthrough</span>
+              <button className="small-btn" onClick={() => togglePassthrough(status.powerState)}>
+                {status.powerState === 5 ? 'Exit Passthrough' : 'Start Passthrough'}
+              </button>
+            </div>
+          </>
+        )}
 
         <div className="setting-item">
           <span className="setting-label">Firmware Update (DFU)</span>
@@ -362,7 +379,9 @@ export function SystemPage({
                     return;
                   }
                   onEnterDfuFlasher(
-                    'Radio rebooted into bootloader mode. Choose your firmware file and click Flash Firmware.',
+                    hw.romDfu
+                      ? 'LiteRadio 2 is now in STM32 DFU mode. Use STM32CubeProgrammer and the LiteRadio 2 flashing guide to install the application while keeping the existing bootloader. The T8L web flasher does not support this radio.'
+                      : 'Radio rebooted into bootloader mode. Choose your firmware file and click Flash Firmware.',
                   );
                 } catch (err) {
                   const msg = err instanceof Error ? err.message : String(err);
@@ -370,7 +389,7 @@ export function SystemPage({
                 }
               }}
             >
-              Enter DFU &amp; Flash
+              {hw.romDfu ? 'Enter STM32 DFU' : 'Enter DFU & Flash'}
             </button>
           </div>
         </div>

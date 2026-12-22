@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { PageId } from '../lib/types';
 import { groupOf } from '../lib/nav';
+import { useHardware } from './HardwareContext';
 
 interface SideTabsProps {
   activePage: PageId;
@@ -10,6 +11,7 @@ interface SideTabsProps {
 
 /* Left navigation menu and right panel; omits the menu when a group has a single screen. */
 export function SideTabs({ activePage, setActivePage, children }: SideTabsProps) {
+  const hw = useHardware();
   const group = groupOf(activePage);
   if (group.items.length < 2) {
     return (
@@ -29,7 +31,7 @@ export function SideTabs({ activePage, setActivePage, children }: SideTabsProps)
               className={`side-menu-btn ${item.id === activePage ? 'active' : ''}`}
               onClick={() => setActivePage(item.id)}
             >
-              {item.label}
+              {item.id === 'sound' && hw.haptic ? 'Vibration' : item.label}
             </button>
           ))}
         </div>

@@ -12,6 +12,7 @@ import { clamp } from '../lib/util';
 import { NumberInput } from '../components/NumberInput';
 import { ElrsCommandModal } from '../components/ElrsCommandModal';
 import { Radio } from '../hooks/useRadio';
+import { useHardware } from '../components/HardwareContext';
 
 interface ElrsPageProps {
   globalCfg: LtxGlobalConfig;
@@ -45,6 +46,7 @@ export function ElrsPage({
   confirmElrsCommand,
   cancelElrsCommand,
 }: ElrsPageProps) {
+  const hw = useHardware();
   const rfMode: 'off' | 'internal' = globalCfg.rfOff ? 'off' : 'internal';
 
   const selectRfModule = async (mode: 'off' | 'internal') => {
@@ -204,7 +206,7 @@ export function ElrsPage({
   };
 
   const rootFields = (elrsLua?.fields || []).filter((f) => f.parentId === 0);
-  const swVerStr = elrsLua ? formatElrsSwVer(elrsLua.swVer) : '';
+  const swVerStr = elrsLua && hw.elrs ? formatElrsSwVer(elrsLua.swVer) : '';
 
   return (
     <div>
@@ -258,7 +260,7 @@ export function ElrsPage({
             fontWeight: 600,
           }}
         >
-          {elrsLua?.scanState === ELRS_SCAN_FAILED
+          {hw.elrs && elrsLua?.scanState === ELRS_SCAN_FAILED
             ? 'ELRS module not responding — RF turned off after 5 retries. Turn RF ON to try again.'
             : 'RF Output Off'}
         </div>
@@ -266,7 +268,9 @@ export function ElrsPage({
         <div className="panel-box">
           <div className="section-header">
             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <span className="comm-title">{elrsLua?.deviceName || 'ELRS Lua'}</span>
+              <span className="comm-title">
+                {elrsLua?.deviceName || (hw.elrs ? 'ELRS Parameters' : 'Crossfire Parameters')}
+              </span>
               {swVerStr && (
                 <span className="elrs-ver-badge" title="ExpressLRS firmware version">
                   {swVerStr}

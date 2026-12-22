@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { MSP2_LTX_CALIBRATE, CalibAxis, LtxGlobalConfig, LtxLiveStatus } from '../msp/litetxEngine';
 import { clamp } from '../lib/util';
 import { Radio } from '../hooks/useRadio';
+import { useHardware } from './HardwareContext';
 
 /* Stick and S1 pot calibration view.
  * Physical ADC axes (status.adcFiltered): 0 RH, 1 RV, 2 LV, 3 LH, 4 S1 pot (higher = right / up).
@@ -150,6 +151,7 @@ export function CalibrationPanel({
   syncAllFromFirmware,
   setNotice,
 }: CalibrationPanelProps) {
+  const hw = useHardware();
   const calibrating = status.powerState === 4;
   const adc = status.adcFiltered;
   const [range, setRange] = useState<Range | null>(null);
@@ -198,7 +200,12 @@ export function CalibrationPanel({
       ? { text: 'Keep the sticks centred...', cls: 'busy' }
       : sticksDone
         ? { text: 'Done. Centre both sticks, then click "Save Calibration".', cls: 'ok' }
-        : { text: 'Move both sticks to all their ends (and the S1 pot both ways).', cls: '' };
+        : {
+            text: hw.pot
+              ? 'Move both sticks to all their ends (and the S1 pot both ways).'
+              : 'Move both sticks to all their ends.',
+            cls: '',
+          };
 
   const startCalibration = async () => {
     try {
@@ -290,14 +297,18 @@ export function CalibrationPanel({
         </div>
       </div>
 
-      <div className="calib-pot">
-        <AxisBar a={pot} vertical={false} calibrating={calibrating} />
-        <AxisValues a={pot} calibrating={calibrating} />
-      </div>
+      {hw.pot && (
+        <div className="calib-pot">
+          <AxisBar a={pot} vertical={false} calibrating={calibrating} />
+          <AxisValues a={pot} calibrating={calibrating} />
+        </div>
+      )}
 
       <div className="setting-note calib-note">
         {calibrating
-          ? 'While calibrating the channels are held and trims are off. The S1 pot is optional: it is only stored when turned both ways. Cancel keeps the old calibration.'
+          ? hw.pot
+            ? 'While calibrating the channels are held and trims are off. The S1 pot is optional: it is only stored when turned both ways. Cancel keeps the old calibration.'
+            : 'Move the sticks through their full travel, then centre them before saving. Cancel keeps the old calibration.'
           : 'Numbers: position in % and the raw stick value (0..4095). A saved calibration still needs "Save changes" to stay after the battery is removed.'}
       </div>
     </div>

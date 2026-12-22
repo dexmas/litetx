@@ -18,7 +18,7 @@ export function ConnectCard({ connecting, connectError, handleConnectWebSerial, 
           <span className="connect-label">COM Port</span>
           <span className="connect-desc">
             Click Connect, then pick your radio&apos;s COM port in the list the browser opens. The radio must be on in
-            VCP mode (hold M while switching on).
+            VCP mode: start LiteRadio 2 normally, or hold M while switching on a T8L.
           </span>
         </div>
 
@@ -27,7 +27,7 @@ export function ConnectCard({ connecting, connectError, handleConnectWebSerial, 
         </button>
 
         <button className="connect-btn flasher-open-btn" disabled={connecting} onClick={onOpenFlasher}>
-          Firmware Flasher
+          T8L Firmware Flasher
         </button>
 
         <div className="connect-status">{connecting ? 'Connecting...' : 'Disconnected'}</div>

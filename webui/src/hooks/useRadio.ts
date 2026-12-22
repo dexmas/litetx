@@ -8,6 +8,7 @@ import {
   MSP2_LTX_TELEMETRY,
   MSP_FC_VERSION,
   MSP_BOARD_INFO,
+  MSP2_LTX_HARDWARE,
   LtxLiveStatus,
   LtxGlobalConfig,
   LtxModelConfig,
@@ -30,6 +31,7 @@ import { useRadioPolling } from './useRadioPolling';
 import { useRadioActions } from './useRadioActions';
 import { toHex } from '../lib/util';
 import { friendlySerialError, FirmwareMismatchError } from '../lib/errors';
+import { DEFAULT_HARDWARE, unpackHardware } from '../lib/hardware';
 
 interface WebSerialPort {
   open: (opts: { baudRate: number }) => Promise<void>;
@@ -62,6 +64,7 @@ export function useRadio() {
   const [telemetry, setTelemetry] = useState<LtxTelemetry | null>(null);
   const [fwVersion, setFwVersion] = useState<string>('');
   const [boardTarget, setBoardTarget] = useState<string>('');
+  const [hardware, setHardware] = useState(DEFAULT_HARDWARE);
   const [cmdModalField, setCmdModalField] = useState<LtxElrsField | null>(null);
   const [calSaving, setCalSaving] = useState(false);
 
@@ -133,10 +136,14 @@ export function useRadio() {
       if (detectedFw) setFwVersion(detectedFw);
 
       const brdRes = await sendMspV2(MSP_BOARD_INFO, new Uint8Array(0), false, 'MSP_BOARD_INFO');
+      let boardId = 'T8L';
       if (brdRes && brdRes.ok && brdRes.payload.length >= 4) {
         const id = new TextDecoder().decode(brdRes.payload.subarray(0, 4)).trim();
+        boardId = id || boardId;
         if (id) setBoardTarget(id);
       }
+      const hwRes = await sendMspV2(MSP2_LTX_HARDWARE, new Uint8Array(0), false, 'MSP2_LTX_HARDWARE');
+      setHardware(unpackHardware(hwRes?.ok ? hwRes.payload : new Uint8Array(0), boardId));
 
       const glRes = await sendMspV2(MSP2_LTX_GET_GLOBAL, new Uint8Array(0), true, 'MSP2_LTX_GET_GLOBAL');
       if (requireInitial && glRes && glRes.ok && glRes.payload.length !== LTX_GLOBAL_SIZE) {
@@ -203,6 +210,7 @@ export function useRadio() {
       setTelemetry(null);
       setFwVersion('');
       setBoardTarget('');
+      setHardware(DEFAULT_HARDWARE);
       setCmdModalField(null);
       setNotice('');
       if (typeof reason === 'string' && reason.length > 0) {
@@ -388,6 +396,7 @@ export function useRadio() {
     setTelemetry,
     fwVersion,
     boardTarget,
+    hardware,
     cmdModalField,
     setCmdModalField,
     calSaving,

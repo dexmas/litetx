@@ -16,6 +16,7 @@ import {
 } from '../msp/litetxEngine';
 import { clamp } from '../lib/util';
 import { Radio } from '../hooks/useRadio';
+import { useHardware } from '../components/HardwareContext';
 
 interface TelemetryPageProps {
   status: LtxLiveStatus;
@@ -59,7 +60,7 @@ function barTone(pct: number): 'good' | 'warn' | 'bad' {
   return 'bad';
 }
 
-function buildSensors(t: LtxTelemetry, elrsSwVer?: number): SensorRow[] {
+function buildSensors(t: LtxTelemetry, elrsSwVer?: number, elrs = true): SensorRow[] {
   const hasLink = (t.seenMask & TELEM_SEEN_LINK) !== 0;
   const hasBatt = (t.seenMask & TELEM_SEEN_BATT) !== 0;
   const hasGps = (t.seenMask & TELEM_SEEN_GPS) !== 0;
@@ -130,7 +131,9 @@ function buildSensors(t: LtxTelemetry, elrsSwVer?: number): SensorRow[] {
       label: 'RF Mode',
       group: 'Link',
       seen: hasLink,
-      value: formatElrsRfMode(t.rfMode, elrsSwVer),
+      value: elrs
+        ? formatElrsRfMode(t.rfMode, elrsSwVer)
+        : ({ 0: '4 Hz', 1: '50 Hz', 2: '150 Hz' }[t.rfMode] ?? `Mode ${t.rfMode}`),
       unit: '',
     },
     {
@@ -334,13 +337,14 @@ function MiniHorizon({ pitchDeg, rollDeg, active }: { pitchDeg: number; rollDeg:
 }
 
 export function TelemetryPage({ status, telemetry, elrsSwVer, setTelemetry, sendMspV2 }: TelemetryPageProps) {
+  const hw = useHardware();
   const [clearing, setClearing] = useState(false);
   const [pulse, setPulse] = useState(false);
   const [copiedGps, setCopiedGps] = useState(false);
   const [stats, setStats] = useState<Record<string, MinMax>>({});
   const lastFramesRef = useRef<number>(0);
 
-  const sensors = telemetry ? buildSensors(telemetry, elrsSwVer) : [];
+  const sensors = telemetry ? buildSensors(telemetry, elrsSwVer, hw.elrs) : [];
   const visibleSensors = sensors.filter((s) => s.seen);
   const discoveredCount = visibleSensors.length;
 
@@ -353,7 +357,7 @@ export function TelemetryPage({ status, telemetry, elrsSwVer, setTelemetry, send
         setPulse(false);
       }, 180);
 
-      const rows = buildSensors(telemetry, elrsSwVer);
+      const rows = buildSensors(telemetry, elrsSwVer, hw.elrs);
       setStats((prev) => {
         let changed = false;
         const next = { ...prev };
@@ -378,7 +382,7 @@ export function TelemetryPage({ status, telemetry, elrsSwVer, setTelemetry, send
       };
     }
     return undefined;
-  }, [telemetry]);
+  }, [telemetry, elrsSwVer, hw.elrs]);
 
   const handleClearSensors = async () => {
     setClearing(true);
@@ -433,7 +437,7 @@ export function TelemetryPage({ status, telemetry, elrsSwVer, setTelemetry, send
     <div>
       <div className="section-header">
         <div className="telem-header-left">
-          <span className="comm-title">ELRS Telemetry</span>
+          <span className="comm-title">Telemetry</span>
           <span className={`etx-pill ${rfOff ? 'off' : hasLink ? 'on' : 'warn'}`}>
             <span className={`telem-dot${hasLink && pulse ? ' pulse' : ''}`} />
             {rfOff ? 'RF Off' : hasLink ? 'Link Active' : 'Waiting for RX'}
@@ -472,7 +476,7 @@ export function TelemetryPage({ status, telemetry, elrsSwVer, setTelemetry, send
             <span className="telem-tile-sub">
               {hasLink && telemetry
                 ? `ANT ${telemetry.activeAntenna} · ${telemetry.txPowerMw} mW`
-                : telemetry?.txModuleName || 'Internal ELRS'}
+                : telemetry?.txModuleName || (hw.elrs ? 'Internal ELRS' : 'Crossfire')}
             </span>
           </div>
           <div className={`telem-tile-main${hasLink ? '' : ' dim'}`}>
@@ -608,8 +612,8 @@ export function TelemetryPage({ status, telemetry, elrsSwVer, setTelemetry, send
           </div>
           <div className="telem-empty-sub">
             {rfOff
-              ? 'Enable the internal ELRS module in RF Settings (or press M + Power on the radio) to receive telemetry.'
-              : 'Power on your bound ELRS receiver / flight controller. Sensors appear automatically as telemetry arrives.'}
+              ? 'Enable the RF module in RF Settings (or press M + Power on the radio) to receive telemetry.'
+              : 'Power on your bound receiver / flight controller. Sensors appear automatically as telemetry arrives.'}
           </div>
         </div>
       ) : (

@@ -1,3 +1,4 @@
+import { useHardware } from './HardwareContext';
 import { LtxGlobalConfig } from '../msp/litetxEngine';
 import { clamp } from '../lib/util';
 import { NumberInput } from './NumberInput';
@@ -14,6 +15,7 @@ function BeepPattern(props: {
   intervalS: number;
   onChange: (beeps: number, intervalS: number) => void;
 }) {
+  const hw = useHardware();
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
       <NumberInput
@@ -22,7 +24,9 @@ function BeepPattern(props: {
         value={props.beeps}
         onCommit={(v) => props.onChange(clamp(v, 1, 10), props.intervalS)}
       />
-      <span style={{ fontSize: '0.88em', color: '#475569', fontWeight: 600 }}>beeps every</span>
+      <span style={{ fontSize: '0.88em', color: '#475569', fontWeight: 600 }}>
+        {hw.haptic ? 'pulses every' : 'beeps every'}
+      </span>
       <NumberInput
         min={1}
         max={60}
@@ -36,6 +40,7 @@ function BeepPattern(props: {
 
 /* Warning Alarm: low battery and RF link lost / back (radio-wide) */
 export function AlarmsPanel({ globalCfg, pushGlobalUpdate }: AlarmsPanelProps) {
+  const hw = useHardware();
   const g = globalCfg;
   const set = (patch: Partial<LtxGlobalConfig>) => {
     pushGlobalUpdate({ ...g, ...patch });
@@ -57,7 +62,7 @@ export function AlarmsPanel({ globalCfg, pushGlobalUpdate }: AlarmsPanelProps) {
             <input
               type="checkbox"
               checked={lowBatOn}
-              onChange={(e) => set({ lowVbatMv: e.target.checked ? 6800 : 0 })}
+              onChange={(e) => set({ lowVbatMv: e.target.checked ? (hw.boardId === 'LR2' ? 7000 : 6800) : 0 })}
             />
             {lowBatOn && (
               <>
@@ -96,7 +101,7 @@ export function AlarmsPanel({ globalCfg, pushGlobalUpdate }: AlarmsPanelProps) {
                   value={g.rfLinkBeeps}
                   onCommit={(v) => set({ rfLinkBeeps: clamp(v, 1, 10) })}
                 />
-                <span style={unit}>beeps</span>
+                <span style={unit}>{hw.haptic ? 'pulses' : 'beeps'}</span>
               </>
             )}
           </div>

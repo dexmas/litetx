@@ -1,4 +1,5 @@
 import { LtxLiveStatus, LtxModelConfig, beepReasonLabel, isAbnormalReset, resetReasonLabel } from '../msp/litetxEngine';
+import { useHardware } from './HardwareContext';
 
 interface RadioHeaderProps {
   status: LtxLiveStatus | null;
@@ -10,6 +11,7 @@ interface RadioHeaderProps {
 
 /* Compact radio status header (always includes Disconnect) */
 export function RadioHeader({ status, modelCfg, fwVersion, handleSaveFlash, handleDisconnect }: RadioHeaderProps) {
+  const hw = useHardware();
   const beepLabel = status ? beepReasonLabel(status.lastBeepReason) : '';
   const beepingNow = !!status && status.buzzerFreqHz > 0;
   const resetCode = status?.resetReason ?? 0;
@@ -34,24 +36,43 @@ export function RadioHeader({ status, modelCfg, fwVersion, handleSaveFlash, hand
             </span>
           )}
           {beepLabel && (
-            <span className={`etx-pill ${beepingNow ? 'warn' : ''}`} title="Last buzzer trigger">
-              Beep: {beepLabel}
+            <span
+              className={`etx-pill ${beepingNow ? 'warn' : ''}`}
+              title={hw.haptic ? 'Last vibration trigger' : 'Last buzzer trigger'}
+            >
+              {hw.haptic ? 'Vibration' : 'Beep'}: {beepLabel}
             </span>
           )}
           {status.ramStateDirty && <span className="etx-pill warn">Unsaved Changes</span>}
         </div>
       </div>
 
-      {/* Centered 4-LED + 2 Trim LEDs */}
       <div className="etx-leds">
         <div className="led-bar-box">
-          <span style={{ fontSize: '0.82em', fontWeight: 700, color: '#3358e0' }}>LED</span>
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className={`led-dot ${status.leds[i] ? 'on' : ''}`} />
-          ))}
-          <span style={{ fontSize: '0.82em', fontWeight: 700, color: '#64748b', marginLeft: 10 }}>TRIM</span>
-          <div className={`led-dot trim ${status.leds[4] ? 'on' : ''}`} />
-          <div className={`led-dot trim ${status.leds[5] ? 'on' : ''}`} />
+          <span style={{ fontSize: '0.82em', fontWeight: 700, color: '#3358e0' }}>{hw.rgbStatus ? 'RGB' : 'LED'}</span>
+          {hw.rgbStatus ? (
+            <div
+              className="led-dot"
+              title="Live radio indicator"
+              style={{
+                backgroundColor: status.leds.slice(0, 3).some(Boolean)
+                  ? `rgb(${status.leds
+                      .slice(0, 3)
+                      .map((value) => (value ? 255 : 0))
+                      .join(',')})`
+                  : '#cbd5e1',
+              }}
+            />
+          ) : (
+            [0, 1, 2, 3].map((i) => <div key={i} className={`led-dot ${status.leds[i] ? 'on' : ''}`} />)
+          )}
+          {hw.trims && (
+            <>
+              <span style={{ fontSize: '0.82em', fontWeight: 700, color: '#64748b', marginLeft: 10 }}>TRIM</span>
+              <div className={`led-dot trim ${status.leds[4] ? 'on' : ''}`} />
+              <div className={`led-dot trim ${status.leds[5] ? 'on' : ''}`} />
+            </>
+          )}
         </div>
       </div>
 
