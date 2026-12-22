@@ -14,6 +14,8 @@ cd "$(dirname "$0")/.." || exit 2
 TESTS=(
   "build|core + test HAL compile with -Wall -Wextra, 0 warnings"
   "arm|core + N32G435 target compile + link for Cortex-M4F, 0 warnings"
+  "arm_lr2|core + LiteRadio 2 STM32F205 target compile + link, 0 warnings"
+  "hardware|board profiles, CRSF bus scheduling, EEPROM recovery"
   "system|power on/off, HID/VCP boot, switches, mixer, trims, ELRS discovery, MSP, DFU"
   "core|storage, power state machine, buttons, calibration, mixer, LEDs, RF on/off"
   "msp|MSP v1/v2 parser and commands: framing, resync, validation, reboot/DFU"
@@ -55,35 +57,36 @@ if want build; then
     [ "$n" -eq 0 ] && result build PASSED "" || result build FAILED "$n warn/err"
   ) &
 fi
-if want arm; then
-  ( ARMGCC=""
-    for c in arm-none-eabi-gcc tools/xpack-arm-none-eabi-gcc-*/bin/arm-none-eabi-gcc; do
-      if [ -x "$c" ] || command -v "$c" >/dev/null 2>&1; then ARMGCC="$c"; break; fi
-    done
-    if [ -z "$ARMGCC" ]; then echo "arm-none-eabi-gcc not found" > "$OUT/arm.log"; result arm SKIPPED ""; exit; fi
-    : > "$OUT/arm.log"
-    SDK="src/targets/t8l_n32g435/sdk"
-    ARM_INC="-Isrc/core/include -Isrc/targets/t8l_n32g435 -I$SDK/CMSIS/core -I$SDK/CMSIS/device -I$SDK/std_periph/inc -I$SDK/usbfs/inc"
-    ARM_MCU="-mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 -ffunction-sections -fdata-sections -DN32G43X -DUSE_STDPERIPH_DRIVER"
-    for f in src/core/*/*.c src/targets/t8l_n32g435/*.c; do
-      "$ARMGCC" -c $ARM_MCU -std=c99 -Os -Wall -Wextra $ARM_INC "$f" -o "$OUT/obj/arm_$(basename "$f").o" >> "$OUT/arm.log" 2>&1
-    done
-    for f in "$SDK"/std_periph/src/*.c "$SDK"/usbfs/src/*.c; do
-      "$ARMGCC" -c $ARM_MCU -std=gnu99 -Os -w $ARM_INC "$f" -o "$OUT/obj/arm_$(basename "$f").o" >> "$OUT/arm.log" 2>&1
-    done
-    # link with the app linker script (0x08006000) so startup + memory layout stay valid
-    "$ARMGCC" -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 "$OUT"/obj/arm_*.o \
-      -T src/targets/t8l_n32g435/n32g435_app.ld -Wl,--gc-sections -Wl,--no-warn-rwx-segments \
-      -nostartfiles --specs=nano.specs -o "$OUT/arm_t8l.elf" >> "$OUT/arm.log" 2>&1 || echo "error: link failed" >> "$OUT/arm.log"
-    n=$(grep -c 'warning:\|error:' "$OUT/arm.log")
-    [ "$n" -eq 0 ] && result arm PASSED "" || result arm FAILED "$n warn/err"
-  ) &
-fi
+for spec in arm:t8l arm_lr2:literadio2; do
+  name=${spec%%:*}; board=${spec#*:}
+  if want "$name"; then
+    ( ARMGCC=""
+      for c in arm-none-eabi-gcc tools/xpack-arm-none-eabi-gcc-*/bin/arm-none-eabi-gcc; do
+        if [ -x "$c" ] || command -v "$c" >/dev/null 2>&1; then ARMGCC="$c"; break; fi
+      done
+      if [ -z "$ARMGCC" ]; then echo "arm-none-eabi-gcc not found" > "$OUT/$name.log"; result "$name" SKIPPED ""; exit; fi
+      if ! make -B -j8 TARGET="$board" ARM_PREFIX="${ARMGCC%gcc}" firmware > "$OUT/$name.log" 2>&1; then
+        echo "error: ARM build failed" >> "$OUT/$name.log"
+      fi
+      if [ "$board" = literadio2 ] && [ -f build/literadio2/litetx_literadio2.bin ]; then
+        read -r sp reset nmi < <(od -An -N12 -tu4 build/literadio2/litetx_literadio2.bin)
+        size=$(wc -c < build/literadio2/litetx_literadio2.bin)
+        if ! (( sp >= 0x20000000 && sp <= 0x20020000 && (sp & 7) == 0 &&
+                (reset & 1) && reset >= 0x08008000 && reset < 0x08008000 + size &&
+                (nmi & 1) && nmi >= 0x08008000 && nmi < 0x08008000 + size && size <= 480 * 1024 )); then
+          echo "error: invalid LiteRadio 2 application vectors or image size" >> "$OUT/$name.log"
+        fi
+      fi
+      n=$(grep -c 'warning:\|error:' "$OUT/$name.log")
+      [ "$n" -eq 0 ] && result "$name" PASSED "" || result "$name" FAILED "$n warn/err"
+    ) &
+  fi
+done
 
 # shared objects for the C tests (built once, in parallel)
-NEED=0; for t in system core msp rc_sync passthrough fuzz; do want $t && NEED=1; done
+NEED=0; for t in system core msp rc_sync passthrough fuzz hardware; do want $t && NEED=1; done
 if [ $NEED -eq 1 ]; then
-  ls src/core/*/*.c tests/test_hal.c | \
+  ls src/core/*/*.c tests/test_hal.c src/targets/literadio2_stm32f205/crsf_bus_lr2.c src/targets/literadio2_stm32f205/eeprom_lr2.c | \
     xargs -P 8 -I{} sh -c 'gcc '"$BASE $SAN"' -c "{}" -o "'"$OUT"'/obj/$(basename "{}" .c).o" 2>>"'"$OUT"'/obj/build_err.log"'
   OBJS=$(ls "$OUT"/obj/*.o | grep -v '/arm_')
 fi
@@ -100,7 +103,7 @@ run_test() { # name [args...]
   elif [ -n "$p" ]; then result "$n" FAILED "$p/$((p + f))"
   else result "$n" FAILED "exit $rc"; fi
 }
-for t in system core msp rc_sync passthrough; do want $t && run_test $t & done
+for t in system core msp rc_sync passthrough hardware; do want $t && run_test $t & done
 want fuzz && run_test fuzz 1 200000 &
 wait
 
